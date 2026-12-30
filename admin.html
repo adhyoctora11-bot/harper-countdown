@@ -1,0 +1,64 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard Countdown</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#06182e;color:#f8f1e4;font:14px system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:20px}h1{font:400 26px Georgia,serif;color:#e0b877}
+label{display:block;margin-top:12px}input,select,button{width:100%;margin-top:4px;padding:9px;border-radius:4px;border:1px solid #ffffff33;background:#102440;color:inherit;font:inherit}
+input[type=color]{height:38px;padding:2px}input[type=checkbox]{width:auto}
+button{cursor:pointer}.main{background:#e0b877;color:#111;font-weight:600;margin-top:16px}
+.row{display:flex;gap:8px}.row>*{flex:1}a{color:#e0b877;word-break:break-all}[hidden]{display:none}
+</style></head><body><main>
+<h1>Dashboard Countdown Outlet</h1>
+<div id="login"><label>Password admin<input id="pass" type="password"></label><button class="main" id="enter">Masuk</button></div>
+<div id="panel" hidden>
+<label>Outlet<select id="outlet"></select></label>
+<div class="row"><label>Outlet baru<input id="new" placeholder="mis. Rustik Resto"></label><button id="add">Tambah outlet</button></div>
+<p>Link layar client: <a id="link"></a></p>
+<label>Nama outlet<input data-k="name"></label>
+<label>Lokasi (venue)<input data-k="venue"></label>
+<label>Nama hotel<input data-k="hotel"></label>
+<label>Judul acara<input data-k="event"></label>
+<label>Waktu target (WIB)<input type="datetime-local" step="1" data-k="target"></label>
+<div class="row"><label>Rasio<select data-k="ratio"><option value="auto">Penuh layar</option><option>16:9</option><option>4:3</option><option>21:9</option><option>5:4</option><option>1:1</option></select></label>
+<label>Orientasi<select data-k="orient"><option value="l">Landscape</option><option value="p">Portrait</option></select></label>
+<label>Latar<select data-k="mode"><option value="blend">Gabungan menyatu</option><option value="slide">Slideshow</option></select></label></div>
+<div class="row"><label>Warna aksen<input type="color" data-k="acc"></label><label>Warna latar<input type="color" data-k="tint"></label><label>Overlay<input type="range" min="20" max="90" data-k="dim"></label></div>
+<label>Ucapan Indonesia<input data-k="g1"></label>
+<label>Ucapan English<input data-k="g2"></label>
+<label>Foto latar outlet ini (maks. 3)<input type="file" id="files" accept="image/*" multiple></label>
+<label><input type="checkbox" id="all"> Terapkan ke semua outlet (nama dan venue tetap)</label>
+<button class="main" id="save">Simpan</button>
+<div class="row"><button id="test">Uji kembang api (30 detik)</button><button id="del">Hapus outlet</button></div>
+</div>
+<p id="msg" role="status"></p>
+</main><script>
+const $=s=>document.querySelector(s),fields=document.querySelectorAll('[data-k]');
+const DEF={name:'Lobby',hotel:'Harper MT Haryono Jakarta',event:'Menuju Malam Pergantian Tahun',venue:'Grand Lobby, Jl. MT Haryono, Jakarta',target:'2027-01-01T00:00:00',ratio:'auto',orient:'l',mode:'blend',acc:'#e0b877',tint:'#06182e',dim:'62',g1:'Selamat Tahun Baru {tahun}',g2:'Happy New Year {tahun}',test:0};
+let list=[],cur='lobby';
+const msg=t=>$('#msg').textContent=t;
+const safe=fn=>async e=>{msg('Memproses…');try{const t=await fn(e);msg(t||'Selesai.')}catch(x){msg('Gagal: '+x.message)}};
+const slug=n=>n.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,30);
+const row=()=>list.find(o=>o.id===cur);
+const form=()=>Object.fromEntries([...fields].map(f=>[f.dataset.k,f.value]));
+let pw='',jam=0;
+async function api(body){const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({password:pw,...body})});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Server error '+r.status);jam=d.now-Date.now();list=d.list;return d}
+async function refresh(data){if(!data)await api({action:'list'});if(!row())cur=list[0]?.id||'lobby';
+ $('#outlet').innerHTML='';list.forEach(o=>$('#outlet').add(new Option(o.cfg.name||o.id,o.id,false,o.id===cur)));
+ const c={...DEF,...row()?.cfg};fields.forEach(f=>f.value=c[f.dataset.k]??'');
+ const a=$('#link');a.textContent=a.href=new URL('./?outlet='+cur,location.href).href;a.target='_blank';$('#login').hidden=true;$('#panel').hidden=false}
+async function save(patch){const cfg={...DEF,...row()?.cfg,...patch};await refresh(await api({action:'save',id:cur,cfg,all:$('#all').checked}))}
+$('#enter').onclick=safe(async()=>{pw=$('#pass').value;await refresh()});
+$('#outlet').onchange=safe(async e=>{cur=e.target.value;await refresh()});
+$('#add').onclick=safe(async()=>{const n=$('#new').value.trim(),id=slug(n);if(!id)return 'Isi nama outlet dulu.';
+ if(list.some(o=>o.id===id))return 'Outlet sudah ada.';
+ const d=await api({action:'save',id,cfg:{...DEF,...form(),name:n,venue:n,test:0,ver:0}});cur=id;$('#new').value='';await refresh(d)});
+$('#save').onclick=safe(()=>save({...form(),test:0}));
+$('#test').onclick=safe(async()=>{await api({action:'list'});await save({test:Date.now()+jam+30000})});
+let armed=0;
+$('#del').onclick=safe(async()=>{if(list.length<2)return 'Minimal satu outlet harus ada.';
+ if(Date.now()-armed>5000){armed=Date.now();return 'Klik Hapus outlet sekali lagi untuk menghapus.'}
+ await refresh(await api({action:'delete',id:cur}))});
+$('#files').onchange=safe(async e=>{const fs=[...e.target.files].slice(0,3);if(!fs.length)return;
+ const data=[];for(const f of fs){const b=await createImageBitmap(f),k=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;c.getContext('2d').drawImage(b,0,0,c.width,c.height);data.push(c.toDataURL('image/jpeg',.8))}
+ await refresh(await api({action:'photos',id:cur,photos:data}));return 'Foto tersimpan. Klik Simpan dengan centang semua outlet bila ingin disalin.'});
+</script></body></html>

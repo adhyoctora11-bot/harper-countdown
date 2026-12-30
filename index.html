@@ -1,0 +1,88 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Countdown Harper MT Haryono</title>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+:root{--acc:#e0b877;--tint:#06182e;--ivory:#f8f1e4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:#040b16;color:var(--ivory);font:300 14px Jost,system-ui,sans-serif;display:flex;overflow:hidden}
+main{flex:1;min-width:0;min-height:0;display:grid;place-items:center}
+#stage{position:relative;overflow:hidden;container-type:size;background:var(--tint)}
+.ph{position:absolute;background-size:cover;background-position:center;transition:opacity 2s;animation:drift 30s ease-in-out infinite alternate}
+@keyframes drift{from{background-position:44% 50%}to{background-position:56% 50%}}
+#shade,#fx,#content{position:absolute;inset:0}
+#shade{background:radial-gradient(ellipse 70% 55% at 50% 52%,color-mix(in srgb,var(--tint) calc(var(--dim)*1%),transparent),transparent),linear-gradient(180deg,var(--tint),color-mix(in srgb,var(--tint) calc(var(--dim)*.7%),transparent) 30% 68%,var(--tint))}
+#fx{width:100%;height:100%;pointer-events:none}
+#content{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;padding:6cqmin 4cqw;text-shadow:0 .3cqmin 2cqmin #000b}
+h1{font:400 6cqmin Marcellus,serif;color:var(--acc);letter-spacing:.04em}
+h2{font:300 3.4cqmin Jost,sans-serif;margin-top:1cqmin}
+.rule{width:22cqmin;height:1px;margin:2.4cqmin auto 0;background:linear-gradient(90deg,transparent,var(--acc),transparent)}
+#timer{display:flex;justify-content:center;width:100%}
+.u{width:min(22cqw,26cqmin)}
+.u+.u{border-left:1px solid color-mix(in srgb,var(--acc) 45%,transparent)}
+.u b{display:block;font:400 min(13cqw,16cqmin)/1.15 Marcellus,serif;font-variant-numeric:tabular-nums}
+.u span{font-size:3cqmin;color:var(--acc)}
+#greet{display:none}
+#greet p{font:400 min(8.5cqw,11cqmin)/1.25 Marcellus,serif}
+#greet p+p{font-size:min(6.5cqw,7.5cqmin);color:var(--acc);margin-top:2cqmin}
+.party #timer{display:none}.party #greet{display:block}
+#venue{font-size:3.2cqmin}#now{font-size:2.5cqmin;opacity:.85;margin-top:.8cqmin}
+@media(prefers-reduced-motion:reduce){.ph{animation:none}}
+</style></head><body>
+<main style="height:100%"><div id="stage"><div id="bg"></div><div id="shade"></div><canvas id="fx"></canvas>
+<div id="content">
+<header><h1 id="hotel"></h1><h2 id="event"></h2><div class="rule"></div></header>
+<div style="width:100%"><div id="timer"></div><div id="greet" aria-live="polite"><p id="g1"></p><p id="g2"></p></div></div>
+<footer><div id="venue"></div><div id="now"></div></footer>
+</div></div></main>
+<script>
+const $=s=>document.querySelector(s);
+const OUTLET=new URLSearchParams(location.search).get('outlet')||'lobby';
+const DEF={target:'2027-01-01T00:00:00'};
+let S={ratio:'auto',orient:'l',mode:'blend',target:DEF.target,g1:'',g2:''},imgs=[],party=false,slide=0,offset=0,ver=null,key='';
+const NOW=()=>Date.now()+offset;
+const stage=$('#stage'),bg=$('#bg'),cv=$('#fx'),cx=cv.getContext('2d');
+$('#timer').innerHTML=['Hari','Jam','Menit','Detik'].map(n=>`<div class="u"><b>00</b><span>${n}</span></div>`).join('');
+const digits=document.querySelectorAll('.u b');
+function size(){const m=$('main'),W=m.clientWidth,H=m.clientHeight;let w=W,h=H;
+ if(S.ratio!=='auto'){let[a,b]=S.ratio.split(':').map(Number),r=a/b;if(S.orient==='p')r=1/r;w=Math.min(W,H*r);h=w/r}
+ else if(S.orient==='p'&&W>H)w=H*9/16;
+ stage.style.width=w+'px';stage.style.height=h+'px';cv.width=w;cv.height=h;layout(w<h)}
+function layout(tall){bg.innerHTML='';imgs.forEach((src,i)=>{const d=document.createElement('div');d.className='ph';d.style.backgroundImage=`url("${src}")`;
+ const n=imgs.length;
+ if(S.mode==='slide'||n===1){d.style.inset='0';d.style.opacity=i===slide%n?1:0}
+ else{const len=n===2?58:46,pos=i*(100-len)/(n-1),m=i?`linear-gradient(${tall?'180deg':'90deg'},transparent,#000 41%)`:'none';
+  Object.assign(d.style,tall?{left:0,right:0,top:pos+'%',height:len+'%'}:{top:0,bottom:0,left:pos+'%',width:len+'%'});
+  d.style.maskImage=d.style.webkitMaskImage=m}
+ bg.appendChild(d)})}
+setInterval(()=>{if(S.mode!=='slide')return;slide++;[...bg.children].forEach((d,i)=>d.style.opacity=i===slide%imgs.length?1:0)},8000);
+const wib=s=>Date.parse((s.length===16?s+':00':s)+'+07:00');
+function apply(){const r=document.documentElement.style;r.setProperty('--acc',S.acc);r.setProperty('--tint',S.tint);r.setProperty('--dim',S.dim);
+ for(const k of ['hotel','event','venue'])$('#'+k).textContent=S[k]}
+function tick(){const t=(S.test>NOW()-6e4?S.test:0)||wib(S.target)||wib(DEF.target),left=Math.max(0,Math.ceil((t-NOW())/1000));
+ [left/86400,left/3600%24,left/60%60,left%60].forEach((v,i)=>digits[i].textContent=String(Math.floor(v)).padStart(2,'0'));
+ const year=new Date(t+19*36e5).getUTCFullYear();
+ $('#g1').textContent=S.g1.replace('{tahun}',year);$('#g2').textContent=S.g2.replace('{tahun}',year);
+ party=left===0;stage.classList.toggle('party',party);
+ $('#now').textContent=new Intl.DateTimeFormat('id-ID',{timeZone:'Asia/Jakarta',dateStyle:'full',timeStyle:'medium'}).format(NOW())+' WIB'}
+const FOTO=['photos/lobby.jpg','photos/pool.jpg','photos/room.webp'];
+const DASAR={hotel:'Harper MT Haryono Jakarta',event:'Menuju Malam Pergantian Tahun',venue:'Harper MT Haryono Jakarta',acc:'#e0b877',tint:'#06182e',dim:'62',g1:'Selamat Tahun Baru {tahun}',g2:'Happy New Year {tahun}'};
+function use(cfg){const c={...S,...DASAR,...cfg},k=[c.ratio,c.orient,c.mode].join();S=c;apply();if(k!==key){key=k;size()}tick()}
+const ambil=async q=>{const r=await fetch('/api/state?outlet='+encodeURIComponent(OUTLET)+q);if(!r.ok)throw 0;return r.json()};
+async function load(){try{const t0=Date.now(),d=await ambil('');offset=d.now-(t0+Date.now())/2;
+ if(d.cfg){use(d.cfg);const v=d.cfg.ver||0;if(v!==ver){const p=await ambil('&photos=1');ver=v;imgs=p.photos?.length?p.photos:FOTO;size()}}}catch(e){}
+ setTimeout(load,8000)}
+function poll(){imgs=FOTO;use({});size();load()}
+let P=[],last=0;
+function fire(now){requestAnimationFrame(fire);const w=cv.width,h=cv.height;
+ cx.globalCompositeOperation='destination-out';cx.fillStyle='rgba(0,0,0,.16)';cx.fillRect(0,0,w,h);cx.globalCompositeOperation='lighter';
+ if(party&&now-last>380){last=now;const x=w*(.1+Math.random()*.8),y=h*(.08+Math.random()*.45),c=[S.acc,'#fff','#ff6b4a','#6fd3ff','#ffd24a','#d58bff'][Math.random()*6|0],v=Math.min(w,h)/150;
+  for(let i=0;i<110;i++){const a=Math.random()*6.283,s=v*(.25+Math.random()*.75);P.push({x,y,dx:Math.cos(a)*s,dy:Math.sin(a)*s,l:1,c})}}
+ P=P.filter(p=>p.l>0);for(const p of P){p.x+=p.dx;p.y+=p.dy;p.dx*=.975;p.dy=p.dy*.975+.035;p.l-=.013;cx.globalAlpha=Math.max(p.l,0);cx.fillStyle=p.c;cx.beginPath();cx.arc(p.x,p.y,Math.max(1.2,Math.min(w,h)/320),0,7);cx.fill()}
+ cx.globalAlpha=1}
+requestAnimationFrame(fire);
+addEventListener('resize',size);
+addEventListener('click',()=>{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();p&&p.catch(()=>{})});
+size();poll();setInterval(tick,200);
+</script></body></html>
