@@ -8,11 +8,12 @@ button{cursor:pointer}.main{background:#e0b877;color:#111;font-weight:600;margin
 .row{display:flex;gap:8px}.row>*{flex:1}a{color:#e0b877;word-break:break-all}[hidden]{display:none}
 </style></head><body><main>
 <h1>Dashboard Countdown Outlet</h1>
-<div id="login"><label>Password admin<input id="pass" type="password"></label><button class="main" id="enter">Masuk</button></div>
+<div id="login"><label for="pass">Password admin</label><div class="row"><input id="pass" type="password"><button type="button" id="eye" aria-label="Lihat password" style="flex:0 0 48px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path id="slash" d="M4 4l16 16" style="display:none"/></svg></button></div><button class="main" id="enter">Masuk</button></div>
 <div id="panel" hidden>
 <label>Outlet<select id="outlet"></select></label>
 <div class="row"><label>Outlet baru<input id="new" placeholder="mis. Rustik Resto"></label><button id="add">Tambah outlet</button></div>
 <p>Link layar client: <a id="link"></a></p>
+<p>Semua link venue:</p><ul id="links"></ul>
 <label>Nama outlet<input data-k="name"></label>
 <label>Lokasi (venue)<input data-k="venue"></label>
 <label>Nama hotel<input data-k="hotel"></label>
@@ -45,9 +46,12 @@ async function api(body){const r=await fetch('/api/admin',{method:'POST',headers
 async function refresh(data){if(!data)await api({action:'list'});if(!row())cur=list[0]?.id||'lobby';
  $('#outlet').innerHTML='';list.forEach(o=>$('#outlet').add(new Option(o.cfg.name||o.id,o.id,false,o.id===cur)));
  const c={...DEF,...row()?.cfg};fields.forEach(f=>f.value=c[f.dataset.k]??'');
- const a=$('#link');a.textContent=a.href=new URL('./?outlet='+cur,location.href).href;a.target='_blank';$('#login').hidden=true;$('#panel').hidden=false}
+ const a=$('#link');a.textContent=a.href=new URL('./?outlet='+cur,location.href).href;a.target='_blank';
+ $('#links').replaceChildren(...list.map(o=>{const li=document.createElement('li'),x=document.createElement('a');x.textContent=x.href=new URL('./?outlet='+o.id,location.href).href;x.target='_blank';li.append((o.cfg.name||o.id)+': ',x);return li}));$('#login').hidden=true;$('#panel').hidden=false}
 async function save(patch){const cfg={...DEF,...row()?.cfg,...patch};await refresh(await api({action:'save',id:cur,cfg,all:$('#all').checked}))}
 $('#enter').onclick=safe(async()=>{pw=$('#pass').value;await refresh()});
+$('#eye').onclick=()=>{const p=$('#pass'),show=p.type==='password';p.type=show?'text':'password';$('#slash').style.display=show?'':'none';$('#eye').setAttribute('aria-label',show?'Sembunyikan password':'Lihat password')};
+$('#pass').onkeydown=e=>{if(e.key==='Enter')$('#enter').click()};
 $('#outlet').onchange=safe(async e=>{cur=e.target.value;await refresh()});
 $('#add').onclick=safe(async()=>{const n=$('#new').value.trim(),id=slug(n);if(!id)return 'Isi nama outlet dulu.';
  if(list.some(o=>o.id===id))return 'Outlet sudah ada.';
