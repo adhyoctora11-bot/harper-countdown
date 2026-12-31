@@ -87,4 +87,34 @@ requestAnimationFrame(fire);
 addEventListener('resize',size);
 addEventListener('click',()=>{const p=document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();p&&p.catch(()=>{})});
 size();poll();setInterval(tick,200);
-</script></body></html>
+</script><style>
+h1,#greet p{background:linear-gradient(100deg,var(--acc) 32%,#fff 48%,var(--acc) 64%) 0 0/250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;line-height:1.35;animation:kilau 4s linear infinite}
+header{filter:drop-shadow(0 0 1.4cqmin color-mix(in srgb,var(--acc) 75%,transparent))}
+header h2{color:var(--ivory)}
+header h2::after{content:"Counting Down to New Year’s Eve";display:block;font-size:.8em;font-style:italic;color:var(--acc);margin-top:.4cqmin}
+.party #greet{animation:denyut 1.6s ease-in-out infinite alternate}
+.party #greet p{animation:masuk 1.4s cubic-bezier(.2,1.6,.4,1) both,kilau 2.6s linear infinite}
+.party #greet p+p{animation-delay:.6s,0s}
+@keyframes kilau{from{background-position:100% 0}to{background-position:0 0}}
+@keyframes masuk{from{opacity:0;transform:scale(.3);letter-spacing:.4em}to{opacity:1;transform:none;letter-spacing:normal}}
+@keyframes denyut{from{filter:drop-shadow(0 0 1cqmin var(--acc))}to{filter:drop-shadow(0 0 4cqmin var(--acc))}}
+#cf{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+</style>
+<script>
+(()=>{const c=document.createElement('canvas');c.id='cf';stage.appendChild(c);const x=c.getContext('2d');let K=[],mulai=0;
+function loop(now){requestAnimationFrame(loop);
+ if(c.width!==cv.width||c.height!==cv.height){c.width=cv.width;c.height=cv.height}
+ const w=c.width,h=c.height;x.clearRect(0,0,w,h);
+ if(!party){mulai=0;K=[];return}
+ mulai=mulai||now;
+ const f=(now-mulai)%3000<700;
+ if(f&&K.length<900)for(const sisi of [0,1])for(let i=0;i<5;i++)
+  K.push({x:sisi*w,y:h*.96,dx:(sisi?-1:1)*w*(.003+Math.random()*.014),dy:-h*(.012+Math.random()*.022),a:Math.random()*6,s:Math.min(w,h)/90*(.7+Math.random()),w:['#f6d27a','#fff','#ff6b6b','#4fd1ff','#7dffa1','#d58bff'][Math.random()*6|0]});
+ K=K.filter(p=>p.y<h+20);
+ for(const p of K){p.dx*=.983;p.dy=Math.min(p.dy*.983+h*.00035,h*.0045);p.x+=p.dx+Math.sin(p.a)*.6;p.y+=p.dy;p.a+=.15;
+  x.save();x.translate(p.x,p.y);x.rotate(p.a);x.fillStyle=p.w;x.fillRect(-p.s/2,-p.s*.3*Math.cos(p.a*1.7),p.s,p.s*.6*Math.cos(p.a*1.7));x.restore()}}
+requestAnimationFrame(loop)})();
+</script>
+
+
+</body></html>
