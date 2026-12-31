@@ -1,7 +1,11 @@
 <!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard Countdown</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#06182e;color:#f8f1e4;font:14px system-ui,sans-serif}
-main{max-width:640px;margin:auto;padding:20px}h1{font:400 26px Georgia,serif;color:#e0b877}
+body{display:flex;height:100vh;overflow:hidden}main{flex:0 0 440px;margin:auto;padding:20px;max-height:100%;overflow-y:auto}
+#live{display:none;flex:1;min-width:0;flex-direction:column;align-items:center;justify-content:center;padding:20px;gap:10px;background:#030a15}
+#view{width:100%;aspect-ratio:16/9;border:1px solid #e0b87766;border-radius:6px}#view.tall{width:auto;height:85%;aspect-ratio:9/16}
+body:has(#panel:not([hidden])) #live{display:flex}
+@media(max-width:900px){body{flex-direction:column-reverse}main{flex:1;width:100%;min-height:0}#live{flex:0 0 40%;padding:8px}#view{width:auto;height:90%}}h1{font:400 26px Georgia,serif;color:#e0b877}
 label{display:block;margin-top:12px}input,select,button{width:100%;margin-top:4px;padding:9px;border-radius:4px;border:1px solid #ffffff33;background:#102440;color:inherit;font:inherit}
 input[type=color]{height:38px;padding:2px}input[type=checkbox]{width:auto}
 button{cursor:pointer}.main{background:#e0b877;color:#111;font-weight:600;margin-top:16px}
@@ -31,7 +35,9 @@ button{cursor:pointer}.main{background:#e0b877;color:#111;font-weight:600;margin
 <div class="row"><button id="test">Uji kembang api (30 detik)</button><button id="del">Hapus outlet</button></div>
 </div>
 <p id="msg" role="status"></p>
-</main><script>
+</main>
+<section id="live"><div>● Tampilan Live: <b id="who"></b></div><iframe id="view" title="Tampilan live" allow="fullscreen"></iframe><small>Perubahan baru tampil di layar outlet setelah Anda klik Simpan.</small></section>
+<script>
 const $=s=>document.querySelector(s),fields=document.querySelectorAll('[data-k]');
 const DEF={name:'Lobby',hotel:'Harper MT Haryono Jakarta',event:'Menuju Malam Pergantian Tahun',venue:'Grand Lobby, Jl. MT Haryono, Jakarta',target:'2027-01-01T00:00:00',ratio:'auto',orient:'l',mode:'blend',acc:'#e0b877',tint:'#06182e',dim:'62',g1:'Selamat Tahun Baru {tahun}',g2:'Happy New Year {tahun}',test:0};
 let list=[],cur='lobby';
@@ -47,7 +53,11 @@ async function refresh(data){if(!data)await api({action:'list'});if(!row())cur=l
  $('#outlet').innerHTML='';list.forEach(o=>$('#outlet').add(new Option(o.cfg.name||o.id,o.id,false,o.id===cur)));
  const c={...DEF,...row()?.cfg};fields.forEach(f=>f.value=c[f.dataset.k]??'');
  const a=$('#link');a.textContent=a.href=new URL('./?outlet='+cur,location.href).href;a.target='_blank';
- $('#links').replaceChildren(...list.map(o=>{const li=document.createElement('li'),x=document.createElement('a');x.textContent=x.href=new URL('./?outlet='+o.id,location.href).href;x.target='_blank';li.append((o.cfg.name||o.id)+': ',x);return li}));$('#login').hidden=true;$('#panel').hidden=false}
+ $('#links').replaceChildren(...list.map(o=>{const li=document.createElement('li'),x=document.createElement('a');x.textContent=x.href=new URL('./?outlet='+o.id,location.href).href;x.target='_blank';li.append((o.cfg.name||o.id)+': ',x);return li}));$('#login').hidden=true;$('#panel').hidden=false;
+ const v=$('#view'),src='./?outlet='+cur;$('#who').textContent=row()?.cfg.name||cur;if(v.getAttribute('src')!==src)v.src=src;else kirim()}
+function kirim(){const cfg={...DEF,...row()?.cfg,...form()},v=$('#view');v.classList.toggle('tall',cfg.orient==='p');v.contentWindow.postMessage({cfg},location.origin)}
+$('#view').onload=kirim;
+fields.forEach(f=>f.oninput=kirim);
 async function save(patch){const cfg={...DEF,...row()?.cfg,...patch};await refresh(await api({action:'save',id:cur,cfg,all:$('#all').checked}))}
 $('#enter').onclick=safe(async()=>{pw=$('#pass').value;await refresh()});
 $('#eye').onclick=()=>{const p=$('#pass'),show=p.type==='password';p.type=show?'text':'password';$('#slash').style.display=show?'':'none';$('#eye').setAttribute('aria-label',show?'Sembunyikan password':'Lihat password')};

@@ -71,8 +71,10 @@ const DASAR={hotel:'Harper MT Haryono Jakarta',event:'Menuju Malam Pergantian Ta
 function use(cfg){const c={...S,...DASAR,...cfg},k=[c.ratio,c.orient,c.mode].join();S=c;apply();if(k!==key){key=k;size()}tick()}
 const ambil=async q=>{const r=await fetch('/api/state?outlet='+encodeURIComponent(OUTLET)+q);if(!r.ok)throw 0;return r.json()};
 async function load(){try{const t0=Date.now(),d=await ambil('');offset=d.now-(t0+Date.now())/2;
- if(d.cfg){use(d.cfg);const v=d.cfg.ver||0;if(v!==ver){const p=await ambil('&photos=1');ver=v;imgs=p.photos?.length?p.photos:FOTO;size()}}}catch(e){}
+ if(d.cfg){if(!draft)use(d.cfg);const v=d.cfg.ver||0;if(v!==ver){const p=await ambil('&photos=1');ver=v;imgs=p.photos?.length?p.photos:FOTO;size()}}}catch(e){}
  setTimeout(load,8000)}
+let draft=false;
+addEventListener('message',e=>{if(e.origin!==location.origin||!e.data.cfg)return;draft=true;use(e.data.cfg)});
 function poll(){imgs=FOTO;use({});size();load()}
 let P=[],last=0;
 function fire(now){requestAnimationFrame(fire);const w=cv.width,h=cv.height;
